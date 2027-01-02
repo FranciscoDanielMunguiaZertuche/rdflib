@@ -1130,6 +1130,17 @@ def test_sparql_describe(
     "target, pattern, expected",
     [
         (
+            "?s",
+            "WHERE { VALUES (?__agg_2__ ?s) { (<urn:a> <urn:b>) } } "
+            "GROUP BY ?__agg_2__ ?s",
+            {URIRef("urn:b")},
+        ),
+        (
+            "?__agg_1__",
+            "WHERE { VALUES ?s { <urn:a> } } GROUP BY ?s HAVING (SAMPLE(?s) = <urn:a>)",
+            set(),
+        ),
+        (
             "?x",
             "WHERE { OPTIONAL { ?x <urn:missing> ?y } } GROUP BY ?x "
             "VALUES ?x { <urn:a> }",

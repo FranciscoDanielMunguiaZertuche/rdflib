@@ -575,7 +575,7 @@ def _hasAggregate(x: Any) -> Any:
 
 
 # type error: Missing return statement
-def _aggs(e, A) -> CompValue | Variable | None:  # type: ignore[return]
+def _aggs(e, A, prefix) -> CompValue | Variable | None:  # type: ignore[return]
     """
     Collect Aggregates in A
     replaces aggregates with variable references
@@ -588,7 +588,7 @@ def _aggs(e, A) -> CompValue | Variable | None:  # type: ignore[return]
             return e
         if e.name.startswith("Aggregate_"):
             A.append(e)
-            aggvar = Variable("__agg_%d__" % len(A))
+            aggvar = Variable(f"{prefix}{len(A)}__")
             e["res"] = aggvar
             return aggvar
 
@@ -781,6 +781,11 @@ def translateAggregates(
     E: list[tuple[Variable, Variable]] = []
     A: list[CompValue] = []
 
+    # A dot cannot occur in a SPARQL variable name. Keep DESCRIBE targets
+    # distinct from temporary aggregate results, even for names like ?__agg_1__.
+    prefix = ".__agg_" if q.name == "DescribeQuery" else "__agg_"
+    collect_aggregates = functools.partial(_aggs, A=A, prefix=prefix)
+
     # collect/replace aggs in :
     #    select expr as ?var
     bound_vars: set[Variable] = set()
@@ -791,20 +796,20 @@ def translateAggregates(
                     v.expr,
                     functools.partial(_sample, v=v.evar, bound_vars=bound_vars),
                 )
-                v.expr = traverse(v.expr, functools.partial(_aggs, A=A))
+                v.expr = traverse(v.expr, collect_aggregates)
                 bound_vars.add(v.evar)
 
     # having clause
     if traverse(q.having, _hasAggregate, complete=True):
         q.having = traverse(q.having, _sample)
-        traverse(q.having, functools.partial(_aggs, A=A))
+        traverse(q.having, collect_aggregates)
 
     # order by
     if traverse(q.orderby, _hasAggregate, complete=False):
         q.orderby = traverse(
             q.orderby, functools.partial(_sample, bound_vars=bound_vars)
         )
-        traverse(q.orderby, functools.partial(_aggs, A=A))
+        traverse(q.orderby, collect_aggregates)
 
     # sample all projected group-by vars
     projected: list[Variable] = []
@@ -814,7 +819,7 @@ def translateAggregates(
         # DESCRIBE has no projection, but it can describe any group-by var
         projected = sorted(group_vars)
     for var in projected:
-        rv = Variable("__agg_%d__" % (len(A) + 1))
+        rv = Variable(f"{prefix}{len(A) + 1}__")
         A.append(CompValue("Aggregate_Sample", vars=var, res=rv))
         E.append((rv, var))
 
