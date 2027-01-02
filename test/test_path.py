@@ -200,7 +200,7 @@ _P, _Q = URIRef("urn:p"), URIRef("urn:q")
 @pytest.mark.parametrize("node", [Literal(0), Literal(""), Literal(False)])
 @pytest.mark.parametrize(
     ["path", "zero_length"],
-    [(_P * OneOrMore, False), (_P * ZeroOrMore, True), (_P * ZeroOrOne, True)],
+    [(MulPath(_P, "+"), False), (MulPath(_P, "*"), True), (MulPath(_P, "?"), True)],
 )
 def test_mul_path_to_falsy_literal(
     path: MulPath, zero_length: bool, node: Literal
@@ -227,6 +227,13 @@ def test_sequence_path_from_falsy_literal() -> None:
 
     pairs = set(SequencePath(~_P, _Q).eval(graph, Literal(0), None))
     assert pairs == {(Literal(0), Literal("x"))}
+
+
+def test_sequence_path_to_falsy_literal() -> None:
+    optional = MulPath(_P, "?")
+    node = Literal(0)
+    pairs = (optional / optional).eval(Graph(), None, node)
+    assert list(pairs) == [(node, node)]
 
 
 def test_nested_zero_or_one_path_with_falsy_literal() -> None:
