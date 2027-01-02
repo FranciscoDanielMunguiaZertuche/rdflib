@@ -946,6 +946,9 @@ def translate(q: CompValue) -> tuple[CompValue | None, list[Variable]]:
     # else the variable names won't match up correctly when aggregating.
     for alias, var in aggregateAliases:
         M = Extend(M, alias, var)
+        if q.name == "DescribeQuery":
+            # A trailing VALUES clause can still bind an unbound group key.
+            M["skip_unbound"] = True
 
     # HAVING
     if q.having:

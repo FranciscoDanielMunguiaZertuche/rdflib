@@ -132,7 +132,10 @@ def evalExtend(
             if isinstance(e, SPARQLError):
                 raise e
 
-            yield c.merge({extend.var: e})
+            if e is None and extend.skip_unbound:
+                yield c
+            else:
+                yield c.merge({extend.var: e})
 
         except SPARQLError:
             yield c

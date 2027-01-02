@@ -1129,6 +1129,17 @@ def test_sparql_describe(
 @pytest.mark.parametrize(
     "target, pattern, expected",
     [
+        (
+            "?x",
+            "WHERE { OPTIONAL { ?x <urn:missing> ?y } } GROUP BY ?x "
+            "VALUES ?x { <urn:a> }",
+            {URIRef("urn:a")},
+        ),
+        (
+            "*",
+            "WHERE { VALUES ?x { UNDEF } } GROUP BY ?x VALUES ?x { <urn:a> }",
+            {URIRef("urn:a")},
+        ),
         ("?x", "WHERE { VALUES ?x { UNDEF } } GROUP BY ?x", set()),
         ("*", "WHERE { VALUES ?x { UNDEF } } GROUP BY ?x", set()),
         ("?x", "WHERE { OPTIONAL { ?x <urn:missing> ?y } } GROUP BY ?x", set()),
