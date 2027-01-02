@@ -734,7 +734,9 @@ def evalDescribeQuery(ctx: QueryContext, query) -> dict[str, Union[str, Graph]]:
     # resources to describe across all bindings and projected variables
     if query.p is not None:
         bindings = evalPart(ctx, query.p)
-        to_describe.update(*(set(binding.values()) for binding in bindings))
+        # An unbound group sample can be None, which cbd treats as a wildcard.
+        for binding in bindings:
+            to_describe.update(value for value in binding.values() if value is not None)
 
     # Get a CBD for all resources identified to describe
     for resource in to_describe:

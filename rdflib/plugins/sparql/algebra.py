@@ -956,12 +956,10 @@ def translate(q: CompValue) -> tuple[CompValue | None, list[Variable]]:
         M = Join(p1=M, p2=_valuesToMultiSet(q.valuesClause))
 
     if not q.projection:
-        # select *
-
-        # Find the first child projection in each branch of the mapped query tree,
-        # then include the variables it projects out in our projected variables.
-        for child_projection in _find_first_child_projections(M):
-            VS |= set(child_projection.PV)
+        # An explicit DESCRIBE list already names all requested targets.
+        if q.name != "DescribeQuery" or not q.var:
+            for child_projection in _find_first_child_projections(M):
+                VS |= set(child_projection.PV)
 
         PV = list(VS)
     else:

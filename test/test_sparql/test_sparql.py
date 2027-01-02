@@ -1616,3 +1616,35 @@ def test_exists_graph_pattern_evaluation(
     assert result.vars is not None
     assert set(result.vars) == set(expected[0])
     assert_bindings_collections_equal(result.bindings, expected)
+
+
+@pytest.mark.parametrize(
+    "target, pattern, expected",
+    [
+        ("?x", "WHERE { VALUES ?x { UNDEF } } GROUP BY ?x", set()),
+        ("*", "WHERE { VALUES ?x { UNDEF } } GROUP BY ?x", set()),
+        ("?x", "WHERE { OPTIONAL { ?x <urn:missing> ?y } } GROUP BY ?x", set()),
+        ("*", "WHERE { OPTIONAL { ?x <urn:missing> ?y } } GROUP BY ?x", set()),
+        (
+            "?s",
+            "WHERE { { SELECT ?s ?x WHERE { ?s <urn:p> ?x FILTER(?s=<urn:a>) } } } "
+            "GROUP BY ?s ?x",
+            {URIRef("urn:a")},
+        ),
+        (
+            "*",
+            "WHERE { { SELECT ?s ?x WHERE { ?s <urn:p> ?x FILTER(?s=<urn:a>) } } } "
+            "GROUP BY ?s ?x",
+            {URIRef("urn:a"), URIRef("urn:b")},
+        ),
+    ],
+)
+def test_sparql_describe_group_targets(
+    target: str, pattern: str, expected: set[URIRef]
+) -> None:
+    graph = Graph().parse(
+        data="<urn:a> <urn:p> <urn:b> . <urn:b> <urn:p> <urn:c> .", format="turtle"
+    )
+    result = graph.query(f"DESCRIBE {target} {pattern}")
+    assert result.graph is not None
+    assert set(result.graph.subjects()) == expected
